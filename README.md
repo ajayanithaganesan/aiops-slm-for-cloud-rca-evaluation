@@ -6,7 +6,7 @@ We evaluate across **28 real-world microservice incidents** from the **AIOpsLab*
 
 ---
 
-## 💡 The Core Problem & Our Approach
+## The Core Problem & Our Approach
 
 - **The Problem:** 
   Raw cloud telemetry dumps thousands of rows of noisy traces and logs. Small 4B models get overwhelmed, hallucinate table headers, blame innocent frontend services when backend dependencies fail, or collapse into empty answers.
@@ -35,7 +35,7 @@ flowchart TD
 
 ---
 
-## 📊 Final Evaluation Results (All 28 Incidents)
+## Final Evaluation Results (All 28 Incidents)
 
 We compared the local model on the exact same 28 incidents under two conditions:
 1. **Baseline:** Raw CSV spans and standard bounded logs.
@@ -59,7 +59,7 @@ We compared the local model on the exact same 28 incidents under two conditions:
 
 ---
 
-## 🔍 Key Observations & What We Learned
+## Key Observations & What We Learned
 
 1. **Severing Upstream Gateway Blame:**
    When a database or backend microservice crashes, the frontend gateway naturally throws a `500 Internal Server Error`. In baseline mode, the model blamed the frontend in 64.3% of cascading cases. The causal graph walks down to the deepest failure leaf, dropping gateway false alarms to 21.4%.
@@ -75,7 +75,7 @@ We compared the local model on the exact same 28 incidents under two conditions:
 
 ---
 
-## 📁 Repository Structure
+## Repository Structure
 
 ### Core Pipeline (`aiopslab_local_agent/`)
 - **`slm_agent.py`**: The agent brain. Formats prompts, interfaces with the local model, enforces output formatting rules, and parses model decisions into valid submissions.
@@ -93,38 +93,90 @@ We compared the local model on the exact same 28 incidents under two conditions:
 
 ---
 
-## 🚀 Getting Started & Reproduction Guide
+## Getting Started & Reproduction Guide
 
 This repository contains the autonomous SLM agent, causal graph parser, and evaluation pipeline. It integrates with the upstream **[Microsoft AIOpsLab](https://github.com/microsoft/AIOpsLab)** cloud benchmark harness.
 
 ### 1. Prerequisites
-- **Python:** 3.10+
-- **Local SLM:** [Ollama](https://ollama.ai/) installed and running locally (`ollama serve`) with your model pulled:
-  ```bash
-  ollama pull nemotron-3-nano:4b
-  ```
-- **Kubernetes:** A running cluster (Minikube / Kind / K3s) with the target microservice application deployed.
+- **OS:** Windows 10/11 with **WSL2 (Ubuntu)**
+- **Python:** 3.10+ (inside WSL2)
+- **Kubernetes:** A running local cluster (Kind / Minikube / K3s) inside WSL2 with `kubectl` and `helm` configured
+- **Hardware:** Minimum 16 GB RAM recommended for Hotel Reservation and Social Network suites (24 GB+ recommended for Astronomy Shop)
 
-### 2. Environment Setup
-Clone this repository and install the Microsoft AIOpsLab benchmark framework:
+---
 
-```bash
-# Clone this research repository
-git clone https://github.com/ajayanithaganesan/aiops-slm-for-cloud-rca-evaluation.git
-cd aiops-slm-for-cloud-rca-evaluation
+### 2. Setting Up WSL2 on Windows
+Open **PowerShell as Administrator** on Windows and install WSL2 with Ubuntu:
 
-# Install Microsoft AIOpsLab framework
-git clone https://github.com/microsoft/AIOpsLab.git
-pip install -e AIOpsLab
+```powershell
+wsl --install -d Ubuntu
 ```
 
-### 3. Reproducing an Evaluation Case
+Restart your machine if prompted, then open **Ubuntu (WSL2)** from the Start Menu and install base dependencies:
 
-Run any benchmark incident using `run_case.py`.
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y git python3 python3-pip python3-venv curl
+```
+
+---
+
+### 3. Setting Up Ollama & Downloading the Model (Windows CLI)
+On your **Windows** machine (PowerShell or Command Prompt), install Ollama via `winget` (or download from [ollama.com](https://ollama.com/)):
+
+```powershell
+winget install Ollama.Ollama
+```
+
+Expose Ollama so WSL2 can connect to it, then restart Ollama/your terminal and pull the `nemotron-3-nano:4b` model:
+
+```powershell
+setx OLLAMA_HOST "0.0.0.0:11434"
+```
+
+After restarting the Ollama app/terminal:
+
+```powershell
+ollama pull nemotron-3-nano:4b
+ollama list
+```
+
+---
+
+### 4. Cloning & Installing AIOpsLab + This Repository (Inside WSL2)
+Inside your **Ubuntu (WSL2)** terminal, clone the upstream **Microsoft AIOpsLab** benchmark harness and this research repository:
+
+```bash
+# 1. Clone and install Microsoft AIOpsLab
+cd ~
+git clone https://github.com/microsoft/AIOpsLab.git
+cd AIOpsLab
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+
+# 2. Clone this evaluation repository
+cd ~
+git clone https://github.com/ajayanithaganesan/aiops-slm-for-cloud-rca-evaluation.git
+cd aiops-slm-for-cloud-rca-evaluation
+pip install requests pyyaml
+```
+
+*(Ensure your Kubernetes cluster is running and `kubectl get nodes` shows `Ready` before running an evaluation.)*
+
+---
+
+### 5. Reproducing an Evaluation Case (From WSL2)
+
+Get your Windows host IP from inside WSL2 so `run_case.py` can reach Ollama running on Windows (or use `http://localhost:11434` if WSL2 mirrored networking is enabled):
+
+```bash
+export WINDOWS_HOST_IP=$(ip route show | grep -i default | awk '{ print $3}')
+```
 
 **Run under Causal Graph Mode (Our Proposed Method):**
 ```bash
-python -m aiopslab_local_agent.run_case astronomy_shop_ad_service_failure-localization-1 \
+python3 -m aiopslab_local_agent.run_case astronomy_shop_ad_service_failure-localization-1 \
     --condition graph \
     --preload-evidence \
     --model nemotron-3-nano:4b \
@@ -134,7 +186,7 @@ python -m aiopslab_local_agent.run_case astronomy_shop_ad_service_failure-locali
 
 **Run under Baseline Mode (Raw Spans Control):**
 ```bash
-python -m aiopslab_local_agent.run_case astronomy_shop_ad_service_failure-localization-1 \
+python3 -m aiopslab_local_agent.run_case astronomy_shop_ad_service_failure-localization-1 \
     --condition baseline \
     --preload-evidence \
     --model nemotron-3-nano:4b \
@@ -142,4 +194,4 @@ python -m aiopslab_local_agent.run_case astronomy_shop_ad_service_failure-locali
     --max-steps 1
 ```
 
-Evaluation metrics, tokens, and decisions are automatically appended to `evaluation_results.csv` and detailed reports are saved in `research/test_evaluations/`.
+Evaluation metrics, token counts, and localization decisions are automatically appended to `evaluation_results.csv`, and detailed run artifacts are saved in `research/test_evaluations/`.
