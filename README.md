@@ -44,9 +44,9 @@ We compared the local model on the exact same 28 incidents under two conditions:
 | Measure | Baseline | Graph | Change |
 | :--- | :---: | :---: | :---: |
 | **Exact-match accuracy (28 incidents)** | **28.6%** (8/28) | **53.6%** (15/28) | **+25.0 points (1.87×)** |
-| **Astronomy Shop accuracy (11 incidents)** | **0.0%** | **18.2%** | **+18.2 points** |
-| **Hotel Reservation accuracy (6 incidents)** | **33.3%** | **66.7%** | **+33.4 points (2.0×)** |
-| **Social Network accuracy (11 incidents)** | **54.5%** | **81.8%** | **+27.3 points (1.5×)** |
+| **Astronomy Shop accuracy (11 incidents)** | **0.0%** | **18.2% (2/11)** | **+18.2 points** |
+| **Hotel Reservation accuracy (6 incidents)** | **33.3%** | **66.7% (4/6)** | **+33.4 points (2.0×)** |
+| **Social Network accuracy (11 incidents)** | **54.5%** | **81.8% (9/11)** | **+27.3 points (1.5×)** |
 | **Correct blame on the true downstream cause** | **35.7%** | **78.6%** | **+42.9 points (2.2×)** |
 | **Time-to-Localize Latency (TTL)** | **31.4 seconds** | **13.3 seconds** | **2.36× faster** |
 | **Average output tokens produced** | **593.8** | **442.6** | **−25.5% reduction** |
