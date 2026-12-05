@@ -45,8 +45,8 @@ We compared the local model on the exact same 28 incidents under two conditions:
 | :--- | :---: | :---: | :---: |
 | **Exact-match accuracy (28 incidents)** | **28.6%** (8/28) | **53.6%** (15/28) | **+25.0 points (1.87×)** |
 | **Astronomy Shop accuracy (11 incidents)** | **0.0%** | **18.2% (2/11)** | **+18.2 points** |
-| **Hotel Reservation accuracy (6 incidents)** | **33.3%** | **66.7% (4/6)** | **+33.4 points (2.0×)** |
-| **Social Network accuracy (11 incidents)** | **54.5%** | **81.8% (9/11)** | **+27.3 points (1.5×)** |
+| **Hotel Reservation accuracy (11 incidents)** | **45.5%** (5/11) | **81.8%** (9/11) | **+36.3 points (1.8×)** |
+| **Social Network accuracy (6 incidents)** | **50.0%** (3/6) | **66.7%** (4/6) | **+16.7 points (1.33×)** |
 | **Correct blame on the true downstream cause** | **35.7%** | **78.6%** | **+42.9 points (2.2×)** |
 | **Time-to-Localize Latency (TTL)** | **31.4 seconds** | **13.3 seconds** | **2.36× faster** |
 | **Average output tokens produced** | **593.8** | **442.6** | **−25.5% reduction** |
@@ -56,9 +56,9 @@ We compared the local model on the exact same 28 incidents under two conditions:
 
 ### Accuracy by Microservice Architecture
 
-- **Hotel Reservation (8 services):** Baseline 33.3% (2/6) $\rightarrow$ **Graph 66.7% (4/6)**
-- **Social Network (14 services):** Baseline 54.5% (6/11) $\rightarrow$ **Graph 81.8% (9/11)**
-- **Astronomy Shop (18 services, 30+ pods):** Baseline 0.0% (0/11) $\rightarrow$ **Graph 18.2% (2/11)**
+- **Hotel Reservation (11 incidents):** Baseline 45.5% (5/11) $\rightarrow$ **Graph 81.8% (9/11)**
+- **Social Network (6 incidents):** Baseline 50.0% (3/6) $\rightarrow$ **Graph 66.7% (4/6)**
+- **Astronomy Shop (11 incidents, 30+ pods):** Baseline 0.0% (0/11) $\rightarrow$ **Graph 18.2% (2/11)**
 ---
 
 ## Key Observations
@@ -67,7 +67,7 @@ We compared the local model on the exact same 28 incidents under two conditions:
    When a backend service fails, upstream gateways naturally return HTTP `500` errors. Under the baseline condition, the model frequently attributed failures to these caller services. Providing the causal dependency graph allowed the model to trace errors to the terminal leaf, increasing true downstream attribution from **35.7% to 78.6%**.
 
 2. **More Concise and Faster Decisions:**
-   With raw telemetry, the model often produced lengthy reasoning before guessing. The structured graph context enabled faster convergence, reducing average output tokens from **47.5 to 34.6** (−27.2%) and cutting mean decision latency from **31.4s to 13.3s**.
+   With raw telemetry, the model often produced lengthy reasoning before guessing. The structured graph context enabled faster convergence, reducing average output tokens from **593.8 to 442.6 (−25.5%)** and cutting mean decision latency from **31.4s to 13.3s**.
 
 3. **Fewer Formatting Failures and Hallucinations:**
    Wide raw CSV tables frequently caused the 4B model to emit invalid tokens (such as `["verdict"]` or `["warning"]`) or empty submissions (`[]`). Graph-based compaction improved valid, non-empty answer formatting from **50.0% to 92.9%**.
@@ -182,7 +182,7 @@ python3 -m aiopslab_local_agent.run_case astronomy_shop_ad_service_failure-local
     --condition graph \
     --preload-evidence \
     --model nemotron-3-nano:4b \
-    --ollama-url http://localhost:11434 \
+    --ollama-url "http://${WINDOWS_HOST_IP}:11434" \
     --max-steps 1
 ```
 
@@ -192,7 +192,7 @@ python3 -m aiopslab_local_agent.run_case astronomy_shop_ad_service_failure-local
     --condition baseline \
     --preload-evidence \
     --model nemotron-3-nano:4b \
-    --ollama-url http://localhost:11434 \
+    --ollama-url "http://${WINDOWS_HOST_IP}:11434" \
     --max-steps 1
 ```
 
