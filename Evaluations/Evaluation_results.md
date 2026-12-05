@@ -48,7 +48,7 @@ On Social Network, the graph condition fixed two port-misconfiguration incidents
 | `misconfig_app_hotel_res-localization-1` | Hotel Res | App Misconfig | `geo` | `["verdict", "verdict_reason"]` | 0.0% | 22.39s | `["geo"]` | **100.0%** | **11.46s** | **Exact Match** |
 | `pod_kill_hotel_res-localization-1` | Hotel Res | Pod Kill | `user` | `["user"]` | 100.0% | 34.35s | `["user"]` | **100.0%** | **6.41s** | **Exact Match** |
 | `pod_failure_hotel_res-localization-1` | Hotel Res | Pod Failure | `user` | `[]` | 0.0% | 25.36s | `["user"]` | **100.0%** | **7.53s** | **Exact Match** |
-| `network_delay_hotel_res-localization-1` | Hotel Res | Network Delay | `geo` | `[]` | 0.0% | 25.54s | `["geo"]` | 0.0% | 4.70s | Failure (scored 0 by AIOpsLab evaluator) |
+| `network_delay_hotel_res-localization-1` | Hotel Res | Network Delay | `user` | `[]` | 0.0% | 25.54s | `["geo"]` | 0.0% | 4.70s | Wrong Service |
 | `network_loss_hotel_res-localization-1` | Hotel Res | Network Loss | `frontend` | `["frontend", "profile", "rate", "reservation"]` | 0.0% | 38.10s | `["consul"]` | 0.0% | 17.52s | Caller Cascade |
 | `revoke_auth_mongodb-localization-1` | Hotel Res | Revoke Auth | `geo` | `["geo", "search"]` | 50.0% | 20.63s | `["geo"]` | **100.0%** | **13.87s** | **Exact Match** |
 | `revoke_auth_mongodb-localization-2` | Hotel Res | Revoke Auth | `rate` | `["rate"]` | 100.0% | 18.77s | `["rate"]` | **100.0%** | **8.67s** | **Exact Match** |
