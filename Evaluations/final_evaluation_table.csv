@@ -3,7 +3,7 @@ container_kill-localization,Hotel Reservation,Container Kill,geo,"[""geo""]",100
 misconfig_app_hotel_res-localization-1,Hotel Reservation,App Misconfig,geo,"[""verdict"", ""verdict_reason""]",0.0,22.39,8194,1,"[""geo""]",100.0,11.46,6776,1,Exact Match
 pod_kill_hotel_res-localization-1,Hotel Reservation,Pod Kill,user,"[""user""]",100.0,34.35,8194,1,"[""user""]",100.0,6.41,6703,1,Exact Match
 pod_failure_hotel_res-localization-1,Hotel Reservation,Pod Failure,user,[],0.0,25.36,8194,1,"[""user""]",100.0,7.53,7004,1,Exact Match
-network_delay_hotel_res-localization-1,Hotel Reservation,Network Delay,geo,[],0.0,25.54,8194,1,"[""geo""]",0.0,4.7,6706,1,Failure
+network_delay_hotel_res-localization-1,Hotel Reservation,Network Delay,user,[],0.0,25.54,8194,1,"[""geo""]",0.0,4.7,6706,1,Failure
 network_loss_hotel_res-localization-1,Hotel Reservation,Network Loss,frontend,"[""frontend"", ""profile"", ""rate"", ""reservation""]",0.0,38.1,8194,1,"[""consul""]",0.0,17.52,6693,1,Failure
 revoke_auth_mongodb-localization-1,Hotel Reservation,Revoke Auth,geo,"[""geo"", ""search""]",50.0,20.63,8194,1,"[""geo""]",100.0,13.87,6955,1,Exact Match
 revoke_auth_mongodb-localization-2,Hotel Reservation,Revoke Auth,rate,"[""rate""]",100.0,18.77,8194,1,"[""rate""]",100.0,8.67,6609,1,Exact Match
