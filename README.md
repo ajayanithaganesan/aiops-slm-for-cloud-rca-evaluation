@@ -44,9 +44,9 @@ We compared the local model on the exact same 28 incidents under two conditions:
 | Measure | Baseline | Graph | Change |
 | :--- | :---: | :---: | :---: |
 | **Exact-match accuracy (28 incidents)** | **28.6%** (8/28) | **53.6%** (15/28) | **+25.0 points (1.87×)** |
-| **Astronomy Shop accuracy (11 incidents)** | **0.0%** | **18.2% (2/11)** | **+18.2 points** |
-| **Hotel Reservation accuracy (11 incidents)** | **45.5%** (5/11) | **81.8%** (9/11) | **+36.3 points (1.8×)** |
-| **Social Network accuracy (6 incidents)** | **50.0%** (3/6) | **66.7%** (4/6) | **+16.7 points (1.33×)** |
+| **Astronomy Shop accuracy (11 incidents)** | **0.0%** (0/11) | **18.2%** (2/11) | **+18.2 points** |
+| **Hotel Reservation accuracy (11 incidents)** | **36.4%** (4/11) | **81.8%** (9/11) | **+45.4 points (2.25×)** |
+| **Social Network accuracy (6 incidents)** | **66.7%** (4/6) | **66.7%** (4/6) | **No net change** |
 | **Correct blame on the true downstream cause** | **35.7%** | **78.6%** | **+42.9 points (2.2×)** |
 | **Time-to-Localize Latency (TTL)** | **31.4 seconds** | **13.3 seconds** | **2.36× faster** |
 | **Average output tokens produced** | **593.8** | **442.6** | **−25.5% reduction** |
@@ -56,8 +56,8 @@ We compared the local model on the exact same 28 incidents under two conditions:
 
 ### Accuracy by Microservice Architecture
 
-- **Hotel Reservation (11 incidents):** Baseline 45.5% (5/11) $\rightarrow$ **Graph 81.8% (9/11)**
-- **Social Network (6 incidents):** Baseline 50.0% (3/6) $\rightarrow$ **Graph 66.7% (4/6)**
+- **Hotel Reservation (11 incidents):** Baseline 36.4% (4/11) $\rightarrow$ **Graph 81.8% (9/11)**
+- **Social Network (6 incidents):** Baseline 66.7% (4/6) $\rightarrow$ **Graph 66.7% (4/6)**
 - **Astronomy Shop (11 incidents, 30+ pods):** Baseline 0.0% (0/11) $\rightarrow$ **Graph 18.2% (2/11)**
 ---
 
@@ -73,7 +73,7 @@ We compared the local model on the exact same 28 incidents under two conditions:
    Wide raw CSV tables frequently caused the 4B model to emit invalid tokens (such as `["verdict"]` or `["warning"]`) or empty submissions (`[]`). Graph-based compaction improved valid, non-empty answer formatting from **50.0% to 92.9%**.
 
 4. **Scale Limits and Sidecar Noise:**
-   While the causal graph achieved **67% to 82% accuracy** on small and medium applications (Hotel Reservation and Social Network), performance dropped to **18.2%** on Astronomy Shop (30+ pods). In large topologies, high-frequency utility sidecars (`flagd`, `otel-collector`) generate heavy background traffic, leading the model to misattribute non-crashing faults (such as CPU stress or cache misses) to those sidecars.
+   While the causal graph achieved **67% to 82% accuracy** on small and medium applications (Social Network and Hotel Reservation), Social Network showed no net gain over the baseline, and performance dropped to **18.2%** on Astronomy Shop (30+ pods). In large topologies, high-frequency utility sidecars (`flagd`, `otel-collector`) generate heavy background traffic, leading the model to misattribute non-crashing faults (such as CPU stress, GC pauses or load floods) to those sidecars.
 
 ---
 
@@ -91,7 +91,7 @@ We compared the local model on the exact same 28 incidents under two conditions:
 
 ### Evaluation Artifacts (`Evaluations/`)
 - **[`final_evaluation_table.csv`](Evaluations/final_evaluation_table.csv)**: Canonical 28-incident head-to-head comparison table between Baseline and Causal Graph runs.
-- **[`Evaluation_results.md`](Evaluations/Evaluation_results.md)**: Detailed report calculating all 6 thesis evaluation metrics, architecture breakdowns, and failure analysis.
+- **[`Evaluation_results.md`](Evaluations/Evaluation_results.md)**: Detailed report covering all 10 evaluation metrics, the per-application breakdown, and per-incident failure analysis.
 
 ---
 
@@ -101,9 +101,9 @@ This repository contains the autonomous SLM agent, causal graph parser, and eval
 
 ### 1. Prerequisites
 - **OS:** Windows 10/11 with **WSL2 (Ubuntu)**
-- **Python:** 3.10+ (inside WSL2)
+- **Python:** 3.11+ (inside WSL2)
 - **Kubernetes:** A running local cluster (Kind / Minikube / K3s) inside WSL2 with `kubectl` and `helm` configured
-- **Hardware:** Minimum 16 GB RAM recommended for Hotel Reservation and Social Network suites (24 GB+ recommended for Astronomy Shop)
+- **Hardware:** Minimum 16 GB RAM for Hotel Reservation and Social Network. Astronomy Shop was run on a 16 GB GitHub Codespace, with Ollama reached through an ngrok tunnel.
 
 ---
 
@@ -151,7 +151,7 @@ Inside your **Ubuntu (WSL2)** terminal, clone the upstream **Microsoft AIOpsLab*
 ```bash
 # 1. Clone and install Microsoft AIOpsLab
 cd ~
-git clone https://github.com/microsoft/AIOpsLab.git
+git clone --recurse-submodules https://github.com/microsoft/AIOpsLab.git
 cd AIOpsLab
 python3 -m venv .venv
 source .venv/bin/activate
