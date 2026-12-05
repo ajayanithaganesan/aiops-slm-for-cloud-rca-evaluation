@@ -41,37 +41,39 @@ We compared the local model on the exact same 28 incidents under two conditions:
 1. **Baseline:** Raw CSV spans and standard bounded logs.
 2. **Causal Graph (Our Method):** Clean topological call graph and RPC failure mapping.
 
-| Metric | Baseline (Raw Spans) | Causal Graph (Our Method) | Impact / Gain |
+| Measure | Baseline | Graph | Change |
 | :--- | :---: | :---: | :---: |
-| **Top-1 Exact Match Accuracy ($A_{\text{top1}}$)** | **28.6%** (8 / 28) | **53.6%** (15 / 28) | **+25.0% absolute gain (1.87x improvement)** |
-| **Mean Time-to-Localize Latency ($\text{TTL}$)** | **31.44s** | **13.31s** | **2.36x faster resolution** |
-| **Average Completion Output Tokens** | **47.5 tokens** | **34.6 tokens** | **27.2% faster answer convergence** |
-| **Format Adherence & Non-Empty Rate** | **50.0%** (14 / 28 valid) | **92.9%** (26 / 28 valid) | **+42.9% gain in valid outputs** |
-| **Hallucination & Empty Collapse Rate** | **50.0%** (12 empty + 2 junk tokens) | **7.1%** (Only 2 empty, 0 junk) | **7x reduction in model failures** |
-| **Trace Payload Footprint (Compression)** | ~36k raw / 4.5k truncated | **~2.2k compact DAG tokens** | **78%+ token reduction (avoids memory overflow)** |
-| **Cascading / Gateway False Alarm Rate** | **64.3%** | **21.4%** | **3x reduction in innocent gateway blame** |
+| **Exact-match accuracy (28 incidents)** | **28.6%** (8/28) | **53.6%** (15/28) | **+25.0 points (1.87×)** |
+| **Astronomy Shop accuracy (11 incidents)** | **0.0%** | **18.2%** | **+18.2 points** |
+| **Hotel Reservation accuracy (6 incidents)** | **33.3%** | **66.7%** | **+33.4 points (2.0×)** |
+| **Social Network accuracy (11 incidents)** | **54.5%** | **81.8%** | **+27.3 points (1.5×)** |
+| **Correct blame on the true downstream cause** | **35.7%** | **78.6%** | **+42.9 points (2.2×)** |
+| **Time-to-Localize Latency (TTL)** | **31.4 seconds** | **13.3 seconds** | **2.36× faster** |
+| **Average output tokens produced** | **593.8** | **442.6** | **−25.5% reduction** |
+| **Valid, non-empty answers given** | **50.0%** | **92.9%** | **+42.9 points** |
+| **Empty or made-up answers** | **50.0%** | **7.1%** | **7× fewer** |
+| **Trace Payload Compression** | raw size | **about 78–83% smaller** | **Large reduction** |
 
 ### Accuracy by Microservice Architecture
 
 - **Hotel Reservation (8 services):** Baseline 33.3% (2/6) $\rightarrow$ **Graph 66.7% (4/6)**
 - **Social Network (14 services):** Baseline 54.5% (6/11) $\rightarrow$ **Graph 81.8% (9/11)**
 - **Astronomy Shop (18 services, 30+ pods):** Baseline 0.0% (0/11) $\rightarrow$ **Graph 18.2% (2/11)**
-
 ---
 
-## Key Observations & What We Learned
+## Key Observations
 
-1. **Severing Upstream Gateway Blame:**
-   When a database or backend microservice crashes, the frontend gateway naturally throws a `500 Internal Server Error`. In baseline mode, the model blamed the frontend in 64.3% of cascading cases. The causal graph walks down to the deepest failure leaf, dropping gateway false alarms to 21.4%.
+1. **Reducing Cascading Upstream Blame:**
+   When a backend service fails, upstream gateways naturally return HTTP `500` errors. Under the baseline condition, the model frequently attributed failures to these caller services. Providing the causal dependency graph allowed the model to trace errors to the terminal leaf, increasing true downstream attribution from **35.7% to 78.6%**.
 
-2. **Faster, Confident Answers (Output Tokens):**
-   Confused models tend to ramble and generate justifications before guessing. The graph context gave the model immediate clarity, cutting output tokens from 47.5 down to 34.6 tokens (27.2% faster convergence directly into the correct action).
+2. **More Concise and Faster Decisions:**
+   With raw telemetry, the model often produced lengthy reasoning before guessing. The structured graph context enabled faster convergence, reducing average output tokens from **47.5 to 34.6** (−27.2%) and cutting mean decision latency from **31.4s to 13.3s**.
 
-3. **Elimination of Hallucinations & Collapses:**
-   Faced with wide raw CSV tables, small models frequently hallucinated non-service tokens (such as `["verdict"]` or `["warning"]`) or gave up with empty brackets `[]`. Structuring the input as a clean dependency tree raised valid answer formatting to **96.4%**.
+3. **Fewer Formatting Failures and Hallucinations:**
+   Wide raw CSV tables frequently caused the 4B model to emit invalid tokens (such as `["verdict"]` or `["warning"]`) or empty submissions (`[]`). Graph-based compaction improved valid, non-empty answer formatting from **50.0% to 92.9%**.
 
-4. **Topology Scale & The "Sidecar Chatter" Limit:**
-   In small and medium architectures (5 to 14 services), the causal graph achieves **70% to 82% accuracy**. However, in large 30+ pod environments like Astronomy Shop, high-frequency background sidecars (`flagd`, `otel-collector`) generate continuous polling chatter. In non-crashing faults (CPU stress, cache misses), the model tended to blame these chatty sidecars—highlighting the need for background daemon filtering in large clusters.
+4. **Scale Limits and Sidecar Noise:**
+   While the causal graph achieved **67% to 82% accuracy** on small and medium applications (Hotel Reservation and Social Network), performance dropped to **18.2%** on Astronomy Shop (30+ pods). In large topologies, high-frequency utility sidecars (`flagd`, `otel-collector`) generate heavy background traffic, leading the model to misattribute non-crashing faults (such as CPU stress or cache misses) to those sidecars.
 
 ---
 
