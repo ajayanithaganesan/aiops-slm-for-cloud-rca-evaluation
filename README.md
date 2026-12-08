@@ -21,31 +21,34 @@ flowchart TD
         App --> Cluster["Cluster State & Error Logs"]
     end
 
-    subgraph Collector ["System Evidence Collector"]
-        Cluster --> SEC["system_evidence_collector.py<br/>pod health · endpoints · port check · events · bounded error logs"]
-    end
-
     subgraph Baseline ["Baseline Condition"]
-        Traces --> RawCSV["Raw Spans as CSV rows"]
+        RawCSV["Raw Spans as CSV rows"]
     end
 
     subgraph Graph ["Graph Condition (Our Method)"]
-        Traces --> Parser["trace_graph_parser.py<br/>call tree · robust z-score · self-time · terminal error leaf"]
-        Parser --> Compactor["evidence_compactor.py<br/>compact graph evidence (~12,000 chars)"]
+        Parser["trace_graph_parser.py<br/>call tree · robust z-score · self-time · terminal error leaf"]
+        Compactor["evidence_compactor.py<br/>compact graph evidence (~12,000 chars)"]
+        Parser --> Compactor
     end
 
-    SEC --> PromptB["Baseline Prompt"]
-    RawCSV --> PromptB
-    SEC --> PromptG["Graph Prompt"]
-    Compactor --> PromptG
+    subgraph Collector ["Shared Cluster Evidence"]
+        SEC["system_evidence_collector.py<br/>pod health · endpoints · port check · events · error logs"]
+    end
+
+    Traces -->|baseline| RawCSV
+    Traces -->|graph| Parser
+    Cluster --> SEC
+
+    RawCSV -->|baseline| Prompt["Same Prompt Template<br/>trace evidence + cluster evidence"]
+    Compactor -->|graph| Prompt
+    SEC -->|both conditions| Prompt
 
     subgraph Decision ["Local SLM Reasoning (one decision step)"]
-        PromptB --> Agent["slm_agent.py + ollama_client.py"]
-        PromptG --> Agent
-        Agent --> SLM["nemotron-3-nano:4b via Ollama"]
+        Agent["slm_agent.py + ollama_client.py"] --> SLM["nemotron-3-nano:4b via Ollama"]
         SLM --> Action["submit(['culprit_service'])"]
     end
 
+    Prompt --> Agent
     Action --> Eval["AIOpsLab Evaluator (exact match)"]
     Eval --> CSV["evaluation_results.csv + timestamped evidence folder"]
 ```
