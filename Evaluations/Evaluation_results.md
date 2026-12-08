@@ -87,3 +87,32 @@ Mean TTL across the 28 incidents: **31.44s** (baseline) vs **13.31s** (graph).
 
 3. **Scale Limits and Sidecar Chatter Bias:**
    The causal graph reached **66.7%–81.8% accuracy** on the smaller applications (Social Network and Hotel Reservation), although Social Network showed no net gain over the baseline. On Astronomy Shop (30+ services), accuracy reached only **18.2%**. High-traffic utility services (`flagd`, `otel-collector`) were blamed in four non-crashing faults (CPU stress, GC pause, load flood, payment error). Filtering such background services from the graph is the main next step.
+
+---
+
+## 5. Evaluation Run Screenshots
+
+### Local model served to the Codespace through ngrok
+The `nemotron-3-nano:4b` model ran in Ollama on the Windows laptop. The Astronomy Shop runs in the GitHub Codespace reached it through an ngrok tunnel to `localhost:11434`. Each `POST /api/chat` line is one model call from a run. The public tunnel URL is hidden.
+
+![ngrok tunnel forwarding to local Ollama](images/01_ngrok_tunnel_to_local_ollama.png)
+
+### GitHub Codespace used for Astronomy Shop
+Astronomy Shop (30+ pods) did not fit in the laptop's memory, so it ran in a 4-core, 16 GB RAM Codespace.
+
+![Codespace machine specification](images/03_codespace_machine_spec.png)
+
+### Astronomy Shop deployed in the Codespace cluster
+All Astronomy Shop pods are running in the `astronomy-shop` namespace before a fault is injected.
+
+![Astronomy Shop pods running](images/02_codespace_astronomy_shop_pods.png)
+
+### Astronomy Shop evaluation run
+This is a baseline run of `astronomy_shop_ad_service_failure-localization-1`, wrapped in `timeout 600`, while AIOpsLab deploys the application and waits for the pods. The tunnel URL is hidden.
+
+![Astronomy Shop baseline run in the Codespace](images/04_codespace_astronomy_shop_run.png)
+
+### Early Hotel Reservation run in WSL2 (before the final test plan)
+This is an early exploratory run of `misconfig_app_hotel_res-localization-1` that used the earlier multi-step setup (`--max-steps 5`). It shows the full AIOpsLab cycle: fault injection, workload, evaluation, recovery and clean-up. The model submitted no answer (`Solution is None`, accuracy 0.0). This kind of failure led to the final protocol: preloaded evidence, one decision step and shared cluster evidence. The final results above all use that protocol.
+
+![Early WSL2 Hotel Reservation run](images/05_wsl_hotel_reservation_early_run.png)
