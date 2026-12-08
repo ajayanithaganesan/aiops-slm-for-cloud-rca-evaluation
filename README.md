@@ -15,22 +15,39 @@ We evaluate across **28 real-world microservice incidents** from the **AIOpsLab*
 
 ```mermaid
 flowchart TD
-    subgraph Env ["Cloud Environment (Kubernetes)"]
-        Fault["Injected Fault"] --> App["Microservices (Hotel / Social / Astro)"]
-        App --> Raw["Raw Telemetry (Traces & Logs)"]
+    subgraph Env ["Cloud Environment (Kind Kubernetes cluster)"]
+        Fault["AIOpsLab Fault Injection"] --> App["Microservices (Hotel / Social / Astronomy)"]
+        App --> Traces["Raw Traces (Jaeger spans)"]
+        App --> Cluster["Cluster State & Error Logs"]
     end
 
-    subgraph Pipeline ["Causal Graph Processing"]
-        Raw --> Parser["Graph Parser & Compactor"]
-        Parser --> DAG["Compact Causal Graph (Call Tree & Failure Leaves)"]
+    subgraph Collector ["System Evidence Collector"]
+        Cluster --> SEC["system_evidence_collector.py<br/>pod health · endpoints · port check · events · bounded error logs"]
     end
 
-    subgraph Decision ["Local SLM Reasoning"]
-        DAG --> SLM["Local 4B SLM (Nemotron-3-nano via Ollama)"]
+    subgraph Baseline ["Baseline Condition"]
+        Traces --> RawCSV["Raw Spans as CSV rows"]
+    end
+
+    subgraph Graph ["Graph Condition (Our Method)"]
+        Traces --> Parser["trace_graph_parser.py<br/>call tree · robust z-score · self-time · terminal error leaf"]
+        Parser --> Compactor["evidence_compactor.py<br/>compact graph evidence (~12,000 chars)"]
+    end
+
+    SEC --> PromptB["Baseline Prompt"]
+    RawCSV --> PromptB
+    SEC --> PromptG["Graph Prompt"]
+    Compactor --> PromptG
+
+    subgraph Decision ["Local SLM Reasoning (one decision step)"]
+        PromptB --> Agent["slm_agent.py + ollama_client.py"]
+        PromptG --> Agent
+        Agent --> SLM["nemotron-3-nano:4b via Ollama"]
         SLM --> Action["submit(['culprit_service'])"]
     end
 
-    Action --> Eval["AIOpsLab Evaluator (Top-1 Match)"]
+    Action --> Eval["AIOpsLab Evaluator (exact match)"]
+    Eval --> CSV["evaluation_results.csv + timestamped evidence folder"]
 ```
 
 ---
