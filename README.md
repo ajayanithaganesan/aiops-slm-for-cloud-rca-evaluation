@@ -117,88 +117,146 @@ We compared the local model on the exact same 28 incidents under two conditions:
 
 ## Getting Started & Reproduction Guide
 
-This repository contains the autonomous SLM agent, causal graph parser, and evaluation pipeline. It integrates with the upstream **[Microsoft AIOpsLab](https://github.com/microsoft/AIOpsLab)** cloud benchmark harness.
+This repository contains the SLM agent, the trace graph parser and the evaluation pipeline. It runs inside the upstream **[Microsoft AIOpsLab](https://github.com/microsoft/AIOpsLab)** benchmark. The full step-by-step setup is in the configuration manual.
 
 ### 1. Prerequisites
 - **OS:** Windows 10/11 with **WSL2 (Ubuntu)**
-- **Python:** 3.11+ (inside WSL2)
-- **Kubernetes:** A running local cluster (Kind / Minikube / K3s) inside WSL2 with `kubectl` and `helm` configured
-- **Hardware:** Minimum 16 GB RAM for Hotel Reservation and Social Network. Astronomy Shop was run on a 16 GB GitHub Codespace, with Ollama reached through an ngrok tunnel.
+- **Docker:** Docker Desktop with WSL integration enabled for Ubuntu
+- **Python:** 3.11 or later (inside WSL2), with **Poetry**
+- **Kubernetes tools:** Kind v0.24.0, `kubectl` and Helm (inside WSL2)
+- **Model server:** Ollama on Windows with `nemotron-3-nano:4b`
+- **Hardware:** At least 16 GB RAM for Hotel Reservation and Social Network. Astronomy Shop was run in a 4-core, 16 GB GitHub Codespace, reaching Ollama through an ngrok tunnel.
 
 ---
 
-### 2. Setting Up WSL2 on Windows
-Open **PowerShell as Administrator** on Windows and install WSL2 with Ubuntu:
+### 2. Setting Up WSL2 and Docker
+In **PowerShell as Administrator**:
 
 ```powershell
 wsl --install -d Ubuntu
 ```
 
-Restart your machine if prompted, then open **Ubuntu (WSL2)** from the Start Menu and install base dependencies:
+In **Ubuntu (WSL2)**, install the base packages:
 
 ```bash
 sudo apt update && sudo apt upgrade -y
 sudo apt install -y git python3 python3-pip python3-venv curl
 ```
 
+Install **Docker Desktop** on Windows and turn on **Settings → Resources → WSL Integration** for Ubuntu. Check it in Ubuntu:
+
+```bash
+docker ps
+```
+
 ---
 
-### 3. Setting Up Ollama & Downloading the Model (Windows CLI)
-On your **Windows** machine (PowerShell or Command Prompt), install Ollama via `winget` (or download from [ollama.com](https://ollama.com/)):
+### 3. Setting Up Ollama and the Model (Windows)
+In **PowerShell**:
 
 ```powershell
 winget install Ollama.Ollama
-```
-
-Expose Ollama so WSL2 can connect to it, then restart Ollama/your terminal and pull the `nemotron-3-nano:4b` model:
-
-```powershell
 setx OLLAMA_HOST "0.0.0.0:11434"
 ```
 
-After restarting the Ollama app/terminal:
+Restart Ollama, then pull the model and check it:
 
 ```powershell
 ollama pull nemotron-3-nano:4b
 ollama list
+ollama ps
 ```
+
+`ollama ps` shows the context window in the `CONTEXT` column. The experiments used 16,384 tokens.
 
 ---
 
-### 4. Cloning & Installing AIOpsLab + This Repository (Inside WSL2)
-Inside your **Ubuntu (WSL2)** terminal, clone the upstream **Microsoft AIOpsLab** benchmark harness and this research repository:
+### 4. Installing Kubernetes Tools, AIOpsLab and This Repository (Inside WSL2)
+
+**Kind, kubectl and Helm**
 
 ```bash
-# 1. Clone and install Microsoft AIOpsLab
+curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.24.0/kind-linux-amd64
+chmod +x ./kind
+sudo mv ./kind /usr/local/bin/kind
+```
+
+```bash
+curl -LO "https://dl.k8s.io/release/$(curl -Ls https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+sudo install -m 0755 kubectl /usr/local/bin/kubectl
+```
+
+```bash
+curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+```
+
+**Poetry and AIOpsLab**
+
+```bash
+curl -sSL https://install.python-poetry.org | python3 -
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+source ~/.bashrc
+```
+
+```bash
 cd ~
 git clone --recurse-submodules https://github.com/microsoft/AIOpsLab.git
 cd AIOpsLab
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e .
-
-# 2. Clone this evaluation repository
-cd ~
-git clone https://github.com/ajayanithaganesan/aiops-slm-for-cloud-rca-evaluation.git
-cd aiops-slm-for-cloud-rca-evaluation
-pip install requests pyyaml
+poetry install
 ```
 
-*(Ensure your Kubernetes cluster is running and `kubectl get nodes` shows `Ready` before running an evaluation.)*
+**Create the cluster and configure AIOpsLab**
+
+```bash
+cd ~/AIOpsLab
+kind create cluster --config kind/kind-config-x86.yaml
+kubectl get nodes
+cp aiopslab/config.yml.example aiopslab/config.yml
+```
+
+Set these values in `aiopslab/config.yml`:
+
+```yaml
+k8s_host: kind
+k8s_user: <your-ubuntu-username>
+```
+
+**Add this repository's code to AIOpsLab**
+
+```bash
+cd ~
+git clone https://github.com/ajayanithaganesan/aiops-slm-for-cloud-rca-evaluation.git
+```
+
+```bash
+REPO=~/aiops-slm-for-cloud-rca-evaluation
+cp -r $REPO/aiopslab_local_agent ~/AIOpsLab/
+mkdir -p ~/AIOpsLab/research
+cp -r $REPO/research/trace_parser ~/AIOpsLab/research/
+```
+
+```bash
+cd ~/AIOpsLab
+poetry run pip install requests pyyaml
+```
+
+*(Make sure `kubectl get nodes` shows `Ready` before running an evaluation.)*
 
 ---
 
 ### 5. Reproducing an Evaluation Case (From WSL2)
 
-Get your Windows host IP from inside WSL2 so `run_case.py` can reach Ollama running on Windows (or use `http://localhost:11434` if WSL2 mirrored networking is enabled):
+**Prepare the terminal.** Find the Windows host address so the agent can reach Ollama, and check the connection:
 
 ```bash
-export WINDOWS_HOST_IP=$(ip route show | grep -i default | awk '{ print $3}')
+cd ~/AIOpsLab
+export WINDOWS_HOST_IP=$(ip route show | grep -i default | awk '{ print $3 }')
+curl "http://${WINDOWS_HOST_IP}:11434/api/tags"
 ```
 
-**Run under Causal Graph Mode (Our Proposed Method):**
+**Run under the graph condition (proposed method):**
 ```bash
-python3 -m aiopslab_local_agent.run_case astronomy_shop_ad_service_failure-localization-1 \
+poetry run python3 -m aiopslab_local_agent.run_case container_kill-localization \
     --condition graph \
     --preload-evidence \
     --model nemotron-3-nano:4b \
@@ -206,9 +264,9 @@ python3 -m aiopslab_local_agent.run_case astronomy_shop_ad_service_failure-local
     --max-steps 1
 ```
 
-**Run under Baseline Mode (Raw Spans Control):**
+**Run under the baseline condition (raw spans):**
 ```bash
-python3 -m aiopslab_local_agent.run_case astronomy_shop_ad_service_failure-localization-1 \
+poetry run python3 -m aiopslab_local_agent.run_case container_kill-localization \
     --condition baseline \
     --preload-evidence \
     --model nemotron-3-nano:4b \
@@ -216,4 +274,17 @@ python3 -m aiopslab_local_agent.run_case astronomy_shop_ad_service_failure-local
     --max-steps 1
 ```
 
-Evaluation metrics, token counts, and localization decisions are automatically appended to `evaluation_results.csv`, and detailed run artifacts are saved in `research/test_evaluations/`.
+Replace `container_kill-localization` with any Hotel Reservation or Social Network problem ID from [`final_evaluation_table.csv`](Evaluations/final_evaluation_table.csv). Each incident is run once per condition.
+
+**Astronomy Shop incidents** were run in a GitHub Codespace with the same commands, with three changes:
+- `export PYTHONPATH=/workspaces/aiops-slm-for-cloud-rca-evaluation` is set first
+- each run is wrapped in `timeout 600`
+- `--ollama-url` points to the ngrok tunnel (`ngrok http 11434` on the local machine) instead of the Windows host address
+
+See the configuration manual for the Codespace setup.
+
+**Results.** Each run appends one row (accuracy, TTL, tokens, submission) to `reports/evaluation_results.csv` and `evaluation_results.csv`. It saves the evidence the model saw in a timestamped folder under `research/test_evaluations/`. Check the last result with:
+
+```bash
+tail -n 1 reports/evaluation_results.csv
+```
